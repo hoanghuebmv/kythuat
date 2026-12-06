@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#142b45"><title>Quản lý thiết bị nhà ga</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="login" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">⚙</div><h1>QUẢN LÝ THIẾT BỊ NHÀ GA</h1>
+      <p>Đăng nhập hệ thống kỹ thuật</p>
+      <label>Email</label><input id="email" type="email" required autocomplete="username">
+      <label>Mật khẩu</label><input id="password" type="password" required autocomplete="current-password">
+      <button class="primary" type="submit">Đăng nhập</button>
+      <div id="loginError" class="error"></div>
+    </form>
+  </div>
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span>⚙</span><div><b>TECHNICAL</b><small>QUẢN LÝ NHÀ GA</small></div></div>
+      <button class="nav active" data-view="dashboard">▦ Tổng quan</button>
+      <div class="nav-heading">DANH MỤC THIẾT BỊ</div>
+      <div id="categoryNav"></div>
+      <button class="nav" data-view="faults">⚠ Báo hỏng</button>
+      <div class="sidebar-bottom"><span id="userLabel"></span><button id="logout">Đăng xuất</button></div>
+    </aside>
+    <main class="main">
+      <header><div><small>HỆ THỐNG QUẢN LÝ KỸ THUẬT</small><h2 id="pageTitle">Tổng quan</h2></div><button id="addDevice" class="primary admin-only">＋ Thêm thiết bị</button></header>
+      <section id="dashboard" class="view">
+        <div class="stats">
+          <button class="stat green" data-filter="Bình thường"><span>Bình thường</span><strong id="normalCount">0</strong><small>Thiết bị hoạt động tốt</small></button>
+          <button class="stat red" data-filter="Hư hỏng"><span>Đang hư hỏng</span><strong id="faultCount">0</strong><small>Cần xử lý sự cố</small></button>
+          <button class="stat yellow" data-filter="Bảo trì"><span>Đang bảo trì</span><strong id="repairCount">0</strong><small>Đang sửa chữa</small></button>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Thiết bị cập nhật gần đây</h3><button class="text-btn" id="allDevices">Xem tất cả →</button></div><div id="recentList"></div></div>
+      </section>
+      <section id="listView" class="view hidden">
+        <div class="panel"><div class="toolbar"><input id="search" placeholder="Tìm theo mã hoặc tên thiết bị..."><select id="statusFilter"><option value="">Tất cả tình trạng</option><option>Bình thường</option><option>Hư hỏng</option><option>Bảo trì</option></select></div><div id="deviceList"></div></div>
+      </section>
+      <section id="detailView" class="view hidden"><div id="detail"></div></section>
+      <section id="faultsView" class="view hidden"><div class="panel"><h3>Danh sách thiết bị cần xử lý</h3><div id="faultList"></div></div></section>
+    </main>
+  </div>
+  <dialog id="deviceDialog"><form id="deviceForm" method="dialog" class="dialog-form">
+    <h3 id="dialogTitle">Thêm thiết bị</h3><input type="hidden" id="deviceId">
+    <label>Mã thiết bị</label><input id="code" required>
+    <label>Tên thiết bị</label><input id="name" required>
+    <label>Danh mục</label><select id="category"><option>Điện</option><option>IT</option><option>Hệ thống lạnh</option><option>Khu bay</option></select>
+    <label>Vị trí lắp đặt</label><input id="location">
+    <label>Mô tả thiết bị</label><textarea id="description"></textarea>
+    <label>Nhân viên quản lý</label><input id="manager">
+    <div class="actions"><button type="button" class="secondary" id="cancelDialog">Hủy</button><button class="primary" type="submit">Lưu thiết bị</button></div>
+  </form></dialog>
+  <dialog id="statusDialog"><form id="statusForm" method="dialog" class="dialog-form">
+    <h3>Cập nhật tình trạng</h3><input type="hidden" id="statusDeviceId">
+    <label>Trạng thái</label><select id="newStatus"><option>Bình thường</option><option>Hư hỏng</option><option>Bảo trì</option></select>
+    <label>Ngày giờ ghi nhận</label><input id="eventDate" type="datetime-local" required>
+    <label>Nội dung / nguyên nhân / biện pháp xử lý</label><textarea id="eventNote" required></textarea>
+    <label>Nhân viên thực hiện</label><input id="eventManager" required>
+    <div class="actions"><button type="button" class="secondary" id="cancelStatus">Hủy</button><button class="primary" type="submit">Lưu cập nhật</button></div>
+  </form></dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script><script src="app.js"></script>
+</body></html>
