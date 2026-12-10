@@ -1,15 +1,28 @@
 /* global supabase, APP_CONFIG */
 const $=id=>document.getElementById(id);
-const CATEGORIES=["Điện","IT","Hệ thống lạnh","Khu bay"];
+const CATEGORIES=["Điện","IT","Hệ thống lạnh","Khu bay","Thiết bị khác"];
+const openCats=new Set();
 const client=(window.supabase&&APP_CONFIG.SUPABASE_URL.startsWith("https://"))?window.supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY):null;
 let currentUser=null, profile=null, devices=[], activeView="dashboard", activeCategory=null, selectedId=null;
 const statusClass=s=>s==="Bình thường"?"normal":s==="Hư hỏng"?"fault":"repair";
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function show(view,title){activeView=view;["dashboard","listView","detailView","faultsView"].forEach(id=>$(id).classList.add("hidden"));$(({dashboard:"dashboard",list:"listView",detail:"detailView",faults:"faultsView"})[view]).classList.remove("hidden");$("pageTitle").textContent=title;document.querySelectorAll(".nav[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));}
 function isMaster(){return profile?.role==="master";}
+function dotColor(s){return s==="Hư hỏng"?"#ef5350":s==="Bảo trì"?"#e5ad36":"#31b66b";}
 function renderNav(){
-  $("categoryNav").innerHTML=CATEGORIES.map(cat=>`<div><button class="cat-btn" data-cat="${safe(cat)}">${safe(cat)} <span>⌄</span></button><div class="sub-list" id="sub-${CATEGORIES.indexOf(cat)}">${devices.filter(d=>d.category===cat).map(d=>`<button class="sub-device" data-id="${d.id}"><i class="dot" style="background:${d.status==="Hư hỏng"?"#ef5350":d.status==="Bảo trì"?"#e5ad36":"#31b66b"}"></i>${safe(d.name)}</button>`).join("")}</div></div>`).join("");
-  $("categoryNav").querySelectorAll(".cat-btn").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.cat;renderList();show("list",activeCategory);});
+  $("categoryNav").innerHTML=CATEGORIES.map((cat,i)=>{
+    const list=devices.filter(d=>d.category===cat), open=openCats.has(cat), bad=list.filter(d=>d.status!=="Bình thường").length;
+    return `<div class="cat-group${open?" open":""}">
+      <button class="cat-btn" data-cat="${safe(cat)}" aria-expanded="${open}" aria-controls="sub-${i}">
+        <span class="cat-name">${safe(cat)}</span>
+        <span class="cat-meta">${bad?`<em class="cat-bad" title="Thiết bị hư hỏng/bảo trì">${bad}</em>`:""}<small>${list.length}</small><span class="chev">⌄</span></span>
+      </button>
+      <div class="sub-list" id="sub-${i}"${open?"":" hidden"}>
+        <button class="sub-all" data-all="${safe(cat)}">Xem tất cả ${safe(cat)}</button>
+        ${list.map(d=>`<button class="sub-device${String(d.id)===String(selectedId)&&activeView==="detail"?" current":""}" data-id="${d.id}"><i class="dot" style="background:${dotColor(d.status)}"></i><span>${safe(d.name)}</span></button>`).join("")||'<div class="sub-empty">Chưa có thiết bị</div>'}
+      </div></div>`;}).join("");
+  $("categoryNav").querySelectorAll(".cat-btn").forEach(b=>b.onclick=()=>{const c=b.dataset.cat;openCats.has(c)?openCats.delete(c):openCats.add(c);renderNav();});
+  $("categoryNav").querySelectorAll(".sub-all").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.all;$("statusFilter").value="";$("search").value="";renderList();show("list",activeCategory);renderNav();});
   $("categoryNav").querySelectorAll(".sub-device").forEach(b=>b.onclick=()=>openDetail(b.dataset.id));
 }
 function row(d){return `<div class="device-row" data-id="${d.id}"><i class="dot" style="background:${d.status==="Hư hỏng"?"#dc3038":d.status==="Bảo trì"?"#d59b19":"#16834a"}"></i><div class="device-info"><b>${safe(d.code)} · ${safe(d.name)}</b><div class="muted">${safe(d.category)} · ${safe(d.manager||"Chưa phân công")}</div></div><span class="pill ${statusClass(d.status)}">${safe(d.status)}</span></div>`;}
@@ -30,7 +43,7 @@ async function refresh(){
   if(error)throw error;devices=data||[];renderNav();renderDashboard();if(activeView==="list")renderList();
 }
 async function openDetail(id){
-  selectedId=id;const d=devices.find(x=>String(x.id)===String(id));if(!d)return;
+  selectedId=id;const d=devices.find(x=>String(x.id)===String(id));if(!d)return;openCats.add(d.category);
   const [{data:events,error}]=await Promise.all([client.from("device_events").select("*").eq("device_id",id).order("created_at",{ascending:false})]);
   if(error)alert(error.message);
   $("detail").innerHTML=`<div class="detail-card"><div class="detail-head"><div><div class="muted">${safe(d.code)} · ${safe(d.category)}</div><h2>${safe(d.name)}</h2><span class="pill ${statusClass(d.status)}">${safe(d.status)}</span></div>${isMaster()?'<button class="secondary" id="editDevice">Sửa thông tin</button>':""}</div>
@@ -39,7 +52,7 @@ async function openDetail(id){
   <h3>Lịch sử hư hỏng và xử lý</h3>${(events||[]).map(e=>`<div class="history-item"><b>${safe(e.status)} · ${new Date(e.created_at).toLocaleString("vi-VN")}</b><p>${safe(e.note)}</p><small class="muted">Nhân viên: ${safe(e.actor_name||"")}</small></div>`).join("")||"<p class='muted'>Chưa có lịch sử.</p>"}</div>`;
   $("detail").querySelectorAll("[data-status]").forEach(b=>b.onclick=()=>openStatusDialog(d,b.dataset.status));
   if(isMaster()&&$("editDevice"))$("editDevice").onclick=()=>fillDeviceForm(d);
-  show("detail","Chi tiết thiết bị");
+  show("detail","Chi tiết thiết bị");renderNav();
 }
 function openStatusDialog(d,status){$("statusDeviceId").value=d.id;$("newStatus").value=status;$("eventDate").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);$("eventNote").value="";$("eventManager").value=d.manager||profile.full_name||currentUser.email;$("statusDialog").showModal();}
 async function saveStatus(){
