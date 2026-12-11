@@ -56,10 +56,12 @@
     <h3>Cập nhật tình trạng</h3><input type="hidden" id="statusDeviceId">
     <label>Trạng thái</label><select id="newStatus"><option>Bình thường</option><option>Hư hỏng</option><option>Bảo trì</option></select>
     <label>Ngày giờ ghi nhận</label><input id="eventDate" type="datetime-local" required>
+    <div id="faultPhotoField" class="hidden"><label>Ảnh hiện trạng hư hỏng (tối đa 2 ảnh, không bắt buộc)</label><input id="eventPhotos" type="file" accept="image/*" multiple></div>
     <label>Nội dung / nguyên nhân / biện pháp xử lý</label><textarea id="eventNote" required></textarea>
     <label>Nhân viên thực hiện</label><input id="eventManager" required>
     <div class="actions"><button type="button" class="secondary" id="cancelStatus">Hủy</button><button class="primary" type="submit">Lưu cập nhật</button></div>
   </form></dialog>
+  <dialog id="photoDialog" class="photo-dialog"><div class="photo-stage"><button type="button" class="lb-btn lb-close" id="photoClose" aria-label="Đóng">✕</button><button type="button" class="lb-btn lb-prev" id="photoPrev" aria-label="Ảnh trước">‹</button><img id="photoBig" alt="Ảnh phóng to"><button type="button" class="lb-btn lb-next" id="photoNext" aria-label="Ảnh sau">›</button><div id="photoCaption" class="lb-caption"></div></div></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script><script src="app.js"></script>
 </body></html>
